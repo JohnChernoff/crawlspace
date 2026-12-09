@@ -123,12 +123,13 @@ class Ship extends Item {
   bool get playship => pilotOrNull is Player;
   bool get npc => !playship;
   bool sameLevel(Ship? ship) => ship?.loc.domain == loc.domain;
-  bool get inNebula => loc.cell.hasHaz(Hazard.nebula);
+  bool get inNebula => loc.cell.hasHaz(HazardType.nebula);
   List<System>? itinerary;
   double xenoMatter = 0;
   bool autoShutdown = false;
   EffectMap<ShipEffect> effectMap = EffectMap();
   double get moveProbability => .1; //TODO: tweak
+
   late DockingState _state;
   DockingState get state => _state;
 
@@ -291,7 +292,7 @@ class Ship extends Item {
       return nav.lastKnown[ship];
     }
   }
-  bool canScan(GridCell cell) => !(loc.cell.hasHaz(Hazard.nebula) || cell.hasHaz(Hazard.nebula));
+  bool canScan(GridCell cell) => !(loc.cell.hasHaz(HazardType.nebula) || cell.hasHaz(HazardType.nebula));
 
   double get scrapVal => scrapHeap.all.fold<double>(0.0, (sum, i) => sum + i.baseCost);
 

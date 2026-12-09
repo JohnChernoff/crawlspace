@@ -1,4 +1,5 @@
 import 'package:crawlspace_engine/galaxy/reg/pilot_reg.dart';
+import 'package:crawlspace_engine/galaxy/system.dart';
 
 import '../../actors/pilot.dart';
 import '../../ship/nav/nav.dart';
@@ -16,6 +17,7 @@ class ShipRegistry {
   final Map<SpaceLocation, Set<Ship>> _byLoc = {};
   Ship? byPilot(Pilot p) => _byPilot[p];
   Set<Ship> atLocation(SpaceLocation loc) => Set.of(_byLoc[loc] ?? {}).whereType<Ship>().toSet();
+  Set<Ship> inSystem(System sys) => Set.of(_all.where((s) => s.loc.system == sys)); //TODO: expensive!
   Set<Ship> atCell(GridCell c) => atLocation(c.loc);
   Set<Ship> interactable(SpaceLocation loc) => _all.where((s) => loc.interactable(s.loc)).toSet();
   Set<Ship> atDomain(SpaceLocation loc) => atLocation(loc).where((s) => s.loc.domain == loc.domain).toSet();

@@ -239,8 +239,8 @@ class MovementController extends FugueController {
         return MoveResult(preview,MoveResultType.impCollision); //TODO: fix
       }
       if (ship.pilot.safeMovement &&
-          newCell.hazMap.entries.any((e) =>
-          !ship.pilot.safeList.contains(e.key) && e.value > 0)) {
+          newCell.hazards(fm.galaxy).any((e) =>
+          !ship.pilot.safeList.contains(e.hazardType) && e.intensity > 0)) {
         return MoveResult(preview,MoveResultType.unsafeDestination);
       }
     } else if (ship.loc.domain == Domain.system) {

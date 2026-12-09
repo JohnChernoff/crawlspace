@@ -103,8 +103,8 @@ class PilotController extends FugueController {
     pilot.auCooldown += auts;
     pilot.lastAct = actionType;
     Ship? ship = fm.getShip(pilot); if (ship != null) {
-      for (final h in ship.loc.cell.hazMap.entries) {
-        final msg = h.key.effectPerTurn(ship, auts, fm);
+      for (final h in ship.loc.cell.hazards(fm.galaxy)) {
+        final msg = h.effectPerTurn(ship, auts, fm);
         if (msg != null) fm.msg(msg);
       }
     }
@@ -136,7 +136,7 @@ class PilotController extends FugueController {
                     .where((c) => (w.effectiveAccuracy(playLoc.distCell(c)) > .5)) //TODO: tweak acceptable range
                     .sorted((c1,c2) => ship.distance(c: c1.coord).compareTo(ship.distance(c: c2.coord)));
                 if (idealCells.isNotEmpty) {
-                  ship.nav.currentPath = ship.loc.map.greedyPath(ship.loc.cell, idealCells.first, 3, fm.aiRnd); //print(ship.currentPath);
+                  ship.nav.currentPath = ship.loc.map.greedyPath(ship.loc.cell, idealCells.first, 3, fm.galaxy, fm.aiRnd); //print(ship.currentPath);
                 } else {
                   glog("${ship.name} cannot find a reasonable square");
                 }
@@ -156,10 +156,10 @@ class PilotController extends FugueController {
             } else { //fm.msg("${ship.name} flees!");
               final idealCells = ship.loc.map.values
                   .sorted((c1,c2) => playLoc.distCell(c2).compareTo(playLoc.distCell(c1)));
-              ship.nav.currentPath = ship.loc.map.greedyPath(ship.loc.cell, idealCells.first, 3, fm.aiRnd);
+              ship.nav.currentPath = ship.loc.map.greedyPath(ship.loc.cell, idealCells.first, 3, fm.galaxy, fm.aiRnd);
             }
         } else if (loc is SectorLocation) {
-          ship.nav.currentPath = ship.loc.map.greedyPath(ship.loc.cell,target.loc.cell,3,fm.aiRnd, forceHaz: true); //print(ship.currentPath);
+          ship.nav.currentPath = ship.loc.map.greedyPath(ship.loc.cell,target.loc.cell,3,fm.galaxy, fm.aiRnd, forceHaz: true); //print(ship.currentPath);
           //print("Moving towards player: ${ship.name}, ${ship.loc} -> ${target.loc},${ship.nav.currentPath}");
         }
       }

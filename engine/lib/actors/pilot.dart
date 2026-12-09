@@ -61,7 +61,7 @@ class Pilot {
   int ticksSinceLastAction = 0;
   ActionType? lastAct;
   bool safeMovement = true;
-  Set<Hazard> safeList = { Hazard.nebula, Hazard.wake };
+  Set<HazardType> safeList = { HazardType.nebula, HazardType.wake };
   Map<Species, double> reputation = {}; // -1 hostile to 1.0 friendly
   bool get ready => auCooldown == 0;
   bool? _hostile;

@@ -4,6 +4,9 @@ import 'package:crawlspace_engine/galaxy/geometry/impulse.dart';
 import 'package:crawlspace_engine/galaxy/geometry/location.dart';
 import 'package:crawlspace_engine/galaxy/planet.dart';
 import 'package:crawlspace_engine/galaxy/star.dart';
+import '../../item.dart';
+import '../../ship/ship.dart';
+import '../hazards.dart';
 import 'grid.dart';
 import 'object.dart';
 
@@ -15,11 +18,19 @@ class OrbitalCell extends GridCell {
   //planet is always at center
   Planet? planet(Galaxy g) => (this == loc.map.centerCell) ? impulseCell.getPlanet(g) : null;
   ImpulseCell impulseCell;
+  @override
+  List<Ship> ships(Galaxy g) => g.ships.atLocation(loc).toList();
+  @override
+  List<Item> items(Galaxy g) {
+    final item = g.items.singleByLoc(loc);
+    return [if (item != null) item];
+  }
+  @override
+  List<HazardEntity> hazards(Galaxy g) => [];
 
   OrbitalCell(
       this.impulseCell, {
         required super.coord,
-        super.hazMap,
       }) : map = EmptySubOrbital.instance, loc = OrbitalLocation(
         impulseCell.sector.system,
         impulseCell.sector.coord,

@@ -185,7 +185,7 @@ class MiniMapPainter extends CustomPainter {
       final hazard = entry.key;
       final strength = entry.value;
 
-      if (strength <= 0 || hazard == Hazard.wake) continue;
+      if (strength <= 0 || hazard == HazardType.wake) continue;
 
       final c = hazard.color;
       r += c.r * strength;

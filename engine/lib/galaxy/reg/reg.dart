@@ -3,6 +3,7 @@ import 'package:crawlspace_engine/galaxy/geometry/coord_3d.dart';
 import 'package:crawlspace_engine/galaxy/geometry/grid.dart';
 import 'package:crawlspace_engine/galaxy/models/sub_model.dart';
 import 'package:crawlspace_engine/galaxy/reg/beacon_reg.dart';
+import 'package:crawlspace_engine/galaxy/reg/haz_reg.dart';
 import 'package:crawlspace_engine/galaxy/reg/pilot_reg.dart';
 import 'package:crawlspace_engine/galaxy/reg/plan_reg.dart';
 import 'package:crawlspace_engine/galaxy/reg/ship_reg.dart';
@@ -22,6 +23,7 @@ class RegModel extends GalaxySubMod {
   BuoyRegistry buoys = BuoyRegistry();
   SlugReg slugs = SlugReg();
   BeaconRegistry beacons = BeaconRegistry();
+  HazRegistry hazards = HazRegistry();
   RegModel(super.galaxy);
 }
 
@@ -55,11 +57,15 @@ abstract class SpaceRegistry<T extends Locatable<L>, L extends SpaceLocation> {
   //empty = multiple
   Map<Domain, OccupancyPolicy> get occupancyPolicies => const {};
 
-  void register(T obj, L loc) {
-    assert(
-    !_locations.containsKey(obj),
-    '$obj is already registered at ${_locations[obj]}',
-    );
+  void register(T obj, L loc, {abortIfExists = false}) {
+    if (!abortIfExists) {
+      assert(
+      !_locations.containsKey(obj),
+      '$obj is already registered at ${_locations[obj]}',
+      );
+    } else if (_locations.containsKey(obj)) {
+      return;
+    }
     obj.onRegistered(loc);
     _locations[obj] = loc;
     _bySystem.putIfAbsent(loc.system, () => <T>{}).add(obj);
@@ -101,7 +107,7 @@ class OmniRegistry<T extends Locatable<L>, L extends SpaceLocation> extends Spac
   Locatable<SpaceLocation>? singleAtImpulse(ImpulseLocation loc) => _singleOrNull(inImpulse(loc), loc);
 
   @override
-  void register(T obj, L loc) {
+  void register(T obj, L loc, {abortIfExists = false}) {
     SpaceLocation? varLoc = loc;
     while (varLoc != null) {
       if (varLoc is SectorLocation) {
@@ -162,7 +168,7 @@ abstract class _SectorIndexedRegistry<T extends Locatable<L>, L extends SystemLo
   T? singleAtSector(SectorLocation loc) => _singleOrNull(inSector(loc), loc);
 
   @override
-  void register(T obj, L loc) {
+  void register(T obj, L loc, {abortIfExists = false}) {
     final key = SectorLocation(loc.system, loc.sectorCoord);
     final bucket = _bySector.putIfAbsent(key, () => <T>{});
     _checkBucketOccupancy(bucket, key, domain: Domain.system);
@@ -193,7 +199,7 @@ abstract class _ImpulseIndexedRegistry<T extends Locatable<L>, L extends Impulse
   T? singleAtImpulse(ImpulseLocation loc) => _singleOrNull(inImpulse(loc), loc);
 
   @override
-  void register(T obj, L loc) {
+  void register(T obj, L loc, {abortIfExists = false}) {
     final key = ImpulseLocation(loc.system, loc.sectorCoord, loc.impulseCoord);
     final bucket = _byImpulse.putIfAbsent(key, () => <T>{});
     _checkBucketOccupancy(bucket, key, domain: Domain.impulse );
@@ -238,7 +244,7 @@ abstract class _OrbitalIndexedRegistry<T extends Locatable<L>, L extends Orbital
   T? singleAtOrbital(OrbitalLocation loc) => _singleOrNull(inOrbital(loc), loc);
 
   @override
-  void register(T obj, L loc) {
+  void register(T obj, L loc, {abortIfExists = false}) {
     final key = OrbitalLocation(
       loc.system,
       loc.sectorCoord,

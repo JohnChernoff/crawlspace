@@ -61,8 +61,8 @@ class TickController extends FugueController {
 
     if (playShip != null) { //print("Counter..."); //print(playShip.nav.movePreviewer.counter);
       final loc = playShip.loc; if (loc is ImpulseLocation) {
-        if (loc.sectorCell.hasHaz(Hazard.ion)) {
-          loc.cell.hodgeTick(Hazard.ion, fm.mapRnd);
+        if (loc.sectorCell.hasHaz(HazardType.ion, fm.galaxy)) {
+          loc.cell.hodgeTick(HazardType.ion, fm.galaxy, fm.mapRnd);
         }
       }
       for (final s in fm.galaxy.ships.atDomain(playShip.loc).where((s) => s.npc)) playShip.detect(s);

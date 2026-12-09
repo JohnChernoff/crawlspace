@@ -5,6 +5,7 @@ import 'package:crawlspace_engine/galaxy/geometry/coord_3d.dart';
 import 'package:crawlspace_engine/galaxy/geometry/location.dart';
 import 'package:crawlspace_engine/galaxy/geometry/orbital.dart';
 import 'package:crawlspace_engine/galaxy/geometry/sector.dart';
+import 'package:crawlspace_engine/ship/ship.dart';
 import '../../controllers/scanner_controller.dart';
 import '../beacon.dart';
 import '../planet.dart';
@@ -27,6 +28,12 @@ class ImpulseCell extends GridCell {
   List<Star> stars(Galaxy g) => g.stars.inImpulse(loc).toList();
   @override
   List<GravBuoy> buoys(Galaxy g) => g.buoys.inImpulse(loc).toList();
+  @override
+  List<Ship> ships(Galaxy g) => g.ships.atLocation(loc).toList();
+  @override
+  List<Item> items(Galaxy g) => g.items.inImpulse(loc).toList();
+  @override
+  List<HazardEntity> hazards(Galaxy g) => g.hazards.inImpulse(loc).toList();
 
   Planet? getPlanet(Galaxy g) => g.planets.singleAtImpulse(loc);
   bool hasPlanet(Galaxy g) => getPlanet(g) != null;
@@ -44,17 +51,17 @@ class ImpulseCell extends GridCell {
   ImpulseCell(
       this.sector, {
         required super.coord,
-        super.hazMap,
         this.asteroid
       }) : loc = ImpulseLocation(sector.system, sector.coord, coord);
 
-  void hodgeTick(Hazard haz, Random rnd, {jitter = .1}) {
+  void hodgeTick(HazardType haz, Galaxy g, Random rnd, {jitter = .1}) {
     final parentMap = sector.map;
     final Map<Coord3D,double> tmpCells = {};
     for (final entry in parentMap.values) {
-      int count = parentMap.getAdjacentCells(entry).where((n) => n.hasHaz(haz)).length;
-      if (entry.hasHaz(haz)) {
-        if (count > 3 && count < 6) tmpCells[entry.coord] = entry.hazMap[haz]!;
+      int count = parentMap.getAdjacentCells(entry).where((n) => n.hasHaz(haz, g)).length;
+      final h = entry.getHaz(haz, g);
+      if (h != null) {
+        if (count > 3 && count < 6) tmpCells[entry.coord] = h.intensity;
         else tmpCells[entry.coord] = 0;
       } else {
         if (count == 5 || (count == 0 && rnd.nextDouble() < jitter)) tmpCells[entry.coord] = rnd.nextDouble();
@@ -62,7 +69,9 @@ class ImpulseCell extends GridCell {
       }
     }
     for (final entry in parentMap.values) {
-      entry.hazMap[haz] = tmpCells[entry.coord] ?? 0;
+      final h = entry.getHaz(haz, g); if (h != null) {
+        h.intensity = tmpCells[entry.coord] ?? 0;
+      }
     }
   }
 
@@ -72,8 +81,8 @@ class ImpulseCell extends GridCell {
     if (mode.scaningShips && g.ships.atCell(this).isNotEmpty) return true;
     if (mode.scaningStars && hasStar(g)) return true;
     if (mode.scaningPlanets && hasPlanet(g)) return true;
-    if (mode.scaningNeb && hasHaz(Hazard.nebula)) return true;
-    if (mode.scaningIons && hasHaz(Hazard.ion)) return true;
+    if (mode.scaningNeb && hasHaz(HazardType.nebula,g)) return true;
+    if (mode.scaningIons && hasHaz(HazardType.ion,g)) return true;
     if (mode.scaningRoids && asteroid != null) return true;
     if (mode.scaningItems && g.items.byLoc(loc).isNotEmpty) return true;
     if (mode.scaningSlugs && slugs(g).isNotEmpty) return true;
@@ -87,7 +96,7 @@ class ImpulseCell extends GridCell {
     if (ships.isNotEmpty && (countPlayer || ships.any((s) => s.npc))) return false;
     if (hasPlanet(g)) return false;
     if (hasStar(g)) return false;
-    if (hazLevel > 0) return false;
+    if (hazLevel(g) > 0) return false;
     if (g.items.byLoc(loc).isNotEmpty) return false;
     if (asteroid != null) return false;
     if (slugs(g).isNotEmpty) return false;

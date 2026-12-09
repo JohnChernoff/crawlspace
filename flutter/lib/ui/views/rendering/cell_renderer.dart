@@ -95,18 +95,18 @@ class CellRenderer {
     }
 
     final hazards = cell.hazMap.entries
-        .where((e) => e.value > 0 && e.key != Hazard.wake)
+        .where((e) => e.value > 0 && e.key != HazardType.wake)
         .map((e) => e.key)
         .toList();
 
     for (final hazard in hazards) {
 
       sprites.add(CellSprite(switch(hazard) {
-        Hazard.nebula => CellEnum.nebula,
-        Hazard.ion => CellEnum.ion,
-        Hazard.roid => CellEnum.roid,
-        Hazard.gamma => CellEnum.gamma,
-        Hazard.wake => CellEnum.wake,
+        HazardType.nebula => CellEnum.nebula,
+        HazardType.ion => CellEnum.ion,
+        HazardType.roid => CellEnum.roid,
+        HazardType.gamma => CellEnum.gamma,
+        HazardType.wake => CellEnum.wake,
       }));
     }
 
@@ -249,7 +249,7 @@ class CellRenderer {
     }
 
     final hazards = cell.hazMap.entries
-        .where((e) => e.value > 0 && e.key != Hazard.wake)
+        .where((e) => e.value > 0 && e.key != HazardType.wake)
         .map((e) => e.key)
         .toList();
 

@@ -249,7 +249,7 @@ class ShipNav {
       return Vec3(0, 0, 0);
     }
 
-    final objects = loc.sector.cell.massiveObjects(fm.galaxy);
+    final objects = loc.sector.cell.gravitySources(fm.galaxy);
     Vec3 gravity = Vec3(0, 0, 0);
 
     for (final obj in objects) {

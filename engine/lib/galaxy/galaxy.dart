@@ -8,6 +8,7 @@ import 'package:crawlspace_engine/galaxy/models/topology.dart';
 import 'package:crawlspace_engine/galaxy/models/trade_model.dart';
 import 'package:crawlspace_engine/galaxy/geometry/location.dart';
 import 'package:crawlspace_engine/galaxy/reg/beacon_reg.dart';
+import 'package:crawlspace_engine/galaxy/reg/haz_reg.dart';
 import 'package:crawlspace_engine/galaxy/reg/item_reg.dart';
 import 'package:crawlspace_engine/galaxy/reg/pilot_reg.dart';
 import 'package:crawlspace_engine/galaxy/reg/plan_reg.dart';
@@ -97,6 +98,7 @@ class Galaxy {
   PilotRegistry get pilots => rm.pilots;
   SlugReg get slugs => rm.slugs;
   BeaconRegistry get beacons => rm.beacons;
+  HazRegistry get hazards => rm.hazards;
   bool formed = false;
   int maxBeacons = 255;
   int get magicBeaconNumber {

@@ -18,7 +18,7 @@ class ShipStatus extends ShipSubSystem {
     Galaxy g = fm.galaxy;
     final abbrev = !tactical && nav.targetShip != null;
     final hostile = ship.pilot.hostile;
-    if (nebula || (tactical && loc.cell.hasHaz(Hazard.nebula))) return [TextBlock("In Nebula", GameColors.red, true)];
+    if (nebula || (tactical && loc.cell.hasHaz(HazardType.nebula))) return [TextBlock("In Nebula", GameColors.red, true)];
     List<TextBlock> blocks = [];
     blocks.addAll(dumpEffects());
     if (!abbrev) {

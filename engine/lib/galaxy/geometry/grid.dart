@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:crawlspace_engine/galaxy/galaxy.dart';
 import 'package:crawlspace_engine/galaxy/geometry/location.dart';
+import 'package:crawlspace_engine/item.dart';
 import '../../color.dart';
 import '../../controllers/scanner_controller.dart';
 import '../../fugue_engine.dart';
@@ -36,24 +37,27 @@ abstract class Grid {
   Map<Coord3D,Vec3> gravMap = {};
   Map<Coord3D,double> gravHeatMap = {};
   Map<Coord3D, GameColor> gravColorMap = {};
-  final Map<Hazard,double> hazMap;
+
   final EffectMap<CellEffect> effects = EffectMap();
   List<Planet> planets(Galaxy g);
   List<Star> stars(Galaxy g);
   List<GravBuoy> buoys(Galaxy g);
-  List<MassiveObject> massiveObjects(Galaxy g) => [
+  List<MassiveObject> gravitySources(Galaxy g) => [
     ...planets(g),
     ...stars(g),
     ...buoys(g)
   ];
+  List<HazardEntity> hazards(Galaxy g);
+  List<Ship> ships(Galaxy g);
+  List<Item> items(Galaxy g);
 
-  Grid({this.hazMap = const {}});
+  Grid();
 
   void updateGravMap(Galaxy galaxy) {
     final t = DateTime.now().millisecondsSinceEpoch;
     gravMap.clear();
     gravColorMap.clear();
-    final mob = massiveObjects(galaxy);
+    final mob = gravitySources(galaxy);
     //print("Massive Objects in $this: ${mob.length}");
     for (final cell in map.values) {
       Vec3 net = const Vec3(0, 0, 0);
@@ -135,30 +139,46 @@ abstract class GridCell extends Grid {
   SpaceLocation get loc;
   Coord3D coord;
 
-  GridCell({required this.coord,super.hazMap = const {}});
+  GridCell({required this.coord});
 
   double distCell(GridCell cell) => loc.dist(cell.loc);
   double dist(SpaceLocation loc) => this.loc.dist(loc);
 
   bool isEmpty(Galaxy g, {countPlayer = true});
-  void clearHazard(Hazard haz) => hazMap.remove(haz);
-  void clearHazards() => hazMap.clear();
+  //void clearHazard(HazardType haz) => hazMap.remove(haz);
+  //void clearHazards() => hazMap.clear();
+
+  List<MassiveObject> objects(Galaxy g) {
+    List<MassiveObject> list = [];
+    for (final i in  items(g)) list.add(i);
+    for (final s in ships(g)) list.add(s);
+    for (final h in hazards(g)) list.add(h);
+    list.addAll(gravitySources(g));
+    return list;
+  }
 
   String toScannerString(Galaxy g, {verbose = false}) { //TODO: verbosity/multiline
     StringBuffer sb = StringBuffer(toString());
     final items = g.items.byLoc(loc); if (verbose) glog("$loc => $items",level: DebugLevel.Fine);
     if (items.isNotEmpty && verbose) return items.toString();
-    final hazards = hazMap.entries.where((h) => h.key != Hazard.wake && h.value > 0);
-    for (final haz in hazards) sb.write("${haz.key.shortName}: ${haz.value.toStringAsFixed(2)} ");
+    final hazardList = hazards(g).where((h) => h.hazardType != HazardType.wake && h.intensity > 0);
+    for (final haz in hazardList) sb.write("${haz.hazardType.shortName}: ${haz.intensity.toStringAsFixed(2)} ");
     final ships = g.ships.atCell(this);
     if (ships.length > 1 || sb.length > 0) for (Ship ship in ships) sb.write("\n$ship ");
     else if (ships.length == 1) sb.write("${ships.first} ");
     return "$coord $sb";
   }
 
+  List<TextBlock> toScannerText(Galaxy g, Ship ship, {verbose = false}) { //TODO: verbosity/multiline
+    List<TextBlock> blocks = [TextBlock(toString(), GameColors.white, true)];
+    return blocks;
+  }
+
+
   bool scannable(ScannerMode mode, Galaxy g);
-  double get hazLevel => hazMap.entries.where((h) => h.key != Hazard.wake).map((el) => el.value).sum;
-  bool hasHaz(Hazard h) => hazMap.containsKey(h) && hazMap[h]! > 0;
+  double hazLevel(Galaxy g) => hazards(g).where((h) => h.hazardType != HazardType.wake).map((el) => el.intensity).sum;
+  HazardEntity? getHaz(HazardType t, Galaxy g) => g.hazards.byLoc(loc).singleWhereOrNull((h) => h.hazardType == t && h.intensity > 0);
+  bool hasHaz(HazardType t, Galaxy g) => getHaz(t, g) != null;
 
   @override
   String toString() => "";
@@ -221,13 +241,16 @@ abstract class CellMap<T extends GridCell> {
 
   T? get centerCell => this[(dim.center)];
 
-  void growHazard(T cell, Hazard hazard, double strength, Random rnd, {spreadFactor = .25}) {
-    cell.hazMap[hazard] = strength;
+  void growHazard(T cell, HazardType hazard, double strength, Galaxy g, Random rnd, {spreadFactor = .25}) {
+    final h = g.hazards.byType(cell.loc, hazard) ?? HazardEntity(hazard, strength);
+    h.intensity = strength;
+    g.hazards.register(h, cell.loc, abortIfExists: true);
+
     double spreadProb = (rnd.nextDouble() * strength) * spreadFactor;
     for (final neighborCell in getAdjacentCells(cell)) {
-      if (neighborCell.hazMap[hazard] == 0 && rnd.nextDouble() < spreadProb) {
+      if (neighborCell.hasHaz(hazard, g) && rnd.nextDouble() < spreadProb) {
         double nextStr = rnd.nextDouble() * strength;
-        growHazard(neighborCell,hazard,nextStr,rnd);
+        growHazard(neighborCell,hazard,nextStr,g,rnd);
       }
     }
   }
@@ -287,7 +310,7 @@ abstract class CellMap<T extends GridCell> {
     return [];
   }
 
-  List<T> greedyPath(T start, T goal, int maxSteps, Random rnd, {int nDist = 1, double minHaz = 0, double jitter = .2, forceHaz = false, ignoreHaz = false}) {
+  List<T> greedyPath(T start, T goal, int maxSteps, Galaxy g, Random rnd, {int nDist = 1, double minHaz = 0, double jitter = .2, forceHaz = false, ignoreHaz = false}) {
     final path = <T>[];
     T current = start;
 
@@ -306,7 +329,7 @@ abstract class CellMap<T extends GridCell> {
       if (ignoreHaz) {
         next = candidates.contains(goal) ? goal : candidates.first;
       } else {
-        next = (candidates.contains(goal)) ? goal : candidates.firstWhereOrNull((c) => c.hazLevel <= minHaz);
+        next = (candidates.contains(goal)) ? goal : candidates.firstWhereOrNull((c) => c.hazLevel(g) <= minHaz);
         if (next == null && forceHaz) next = candidates.firstOrNull;
       }
       if (next == null) break;

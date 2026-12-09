@@ -6,6 +6,8 @@ import 'package:crawlspace_engine/galaxy/planet.dart';
 import 'package:crawlspace_engine/galaxy/star.dart';
 import 'package:crawlspace_engine/galaxy/system.dart';
 import '../../controllers/scanner_controller.dart';
+import '../../item.dart';
+import '../../ship/ship.dart';
 import '../../stock_items/species.dart';
 import '../beacon.dart';
 import 'grid.dart';
@@ -32,6 +34,12 @@ class SectorCell extends GridCell {
   List<Star> stars(Galaxy g) => g.stars.inSector(loc).toList();
   @override
   List<GravBuoy> buoys(Galaxy g) => g.buoys.inSector(loc).toList();
+  @override
+  List<Ship> ships(Galaxy g) => g.ships.atLocation(loc).toList();
+  @override
+  List<Item> items(Galaxy g) => g.items.inSector(loc).toList();
+  @override
+  List<HazardEntity> hazards(Galaxy g) => g.hazards.inSector(loc).toList();
 
   int numPlanets(Galaxy g) => planets(g).length;
   bool hasPlanets(Galaxy g) => numPlanets(g) > 0;
@@ -53,16 +61,15 @@ class SectorCell extends GridCell {
       this.system,
       this.impulseSeed, {
         required super.coord,
-        super.hazMap,
         this.starOne = false,
         this.blackHole = false,
         Faction? propriator,
       }) : loc = SectorLocation(system, coord);
 
-  ImpulseMap generateImpulseMap(Random rnd) {
+  ImpulseMap generateImpulseMap(Galaxy g, Random rnd) {
     final dim = system.impulseMapDim;
-    final sectorIon = hazMap[Hazard.ion] ?? 0;
-    final sectorNeb = hazMap[Hazard.nebula] ?? 0;
+    final sectorIon = getHaz(HazardType.ion,g)?.intensity ?? 0;
+    final sectorNeb = getHaz(HazardType.nebula,g)?.intensity ?? 0;
 
     final cells = <Coord3D, ImpulseCell>{};
     for (int x = 0; x < dim.mx; x++) {
@@ -73,12 +80,12 @@ class SectorCell extends GridCell {
           cells[c] = ImpulseCell(
             this,
             coord: c,
-            asteroid: !buoy && (hasHaz(Hazard.roid) || hasBuoy) && rnd.nextDouble() < .1
+            asteroid: !buoy && (hasHaz(HazardType.roid) || hasBuoy) && rnd.nextDouble() < .1
               ? Asteroid("Asteroid", mass: Asteroid.minMass + (rnd.nextDouble() * (Asteroid.maxMass - Asteroid.minMass)))
               : null,
             hazMap: buoy ? {} : {
-              Hazard.nebula: rnd.nextDouble() < sectorNeb ? sectorNeb : 0,
-              Hazard.ion: rnd.nextDouble() < sectorIon ? sectorIon : 0,
+              HazardType.nebula: rnd.nextDouble() < sectorNeb ? sectorNeb : 0,
+              HazardType.ion: rnd.nextDouble() < sectorIon ? sectorIon : 0,
               //Hazard.roid: hazMap[Hazard.roid] ?? (hasBuoy && rnd.nextDouble() < .1 ? : 0),
               //Hazard.wake: c.isEdge(dim) ? 1 : 0, //TODO: perhaps for 3D only
             },
@@ -137,9 +144,9 @@ class SectorCell extends GridCell {
     if (mode.scaningPlanets && hasPlanets(g)) return true;
     if (mode.scaningStars && hasStars(g)) return true;
     if (mode.scaningBuoys && hasBuoy) return true;
-    if (mode.scaningNeb && hasHaz(Hazard.nebula)) return true;
-    if (mode.scaningIons && hasHaz(Hazard.ion)) return true;
-    if (mode.scaningRoids && hasHaz(Hazard.roid)) return true;
+    if (mode.scaningNeb && hasHaz(HazardType.nebula)) return true;
+    if (mode.scaningIons && hasHaz(HazardType.ion)) return true;
+    if (mode.scaningRoids && hasHaz(HazardType.roid)) return true;
     if (mode.scaningStarOne && starOne) return true;
     if (mode.scaningBlackhole && blackHole) return true;
     if (mode.scaningBeacons && hasBeacon(g)) return true;

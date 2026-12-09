@@ -104,7 +104,7 @@ class CombatController extends FugueController {
   void pursue(Ship? ship) {
     if (ship != null) {
       Ship? target = ship.nav.targetShip; if (target != null) {
-        final path = ship.loc.map.greedyPath(ship.loc.cell, target.loc.cell, 1, fm.combatRnd);
+        final path = ship.loc.map.greedyPath(ship.loc.cell, target.loc.cell, 1, fm.galaxy, fm.combatRnd);
         final dest = path.firstOrNull?.coord;
         if (dest != null) fm.movementController.moveShip(ship, path.first.loc); //TODO: fix?
       }

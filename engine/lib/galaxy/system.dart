@@ -9,6 +9,7 @@ import 'package:crawlspace_engine/galaxy/star.dart';
 import '../item.dart';
 import '../rng/plan_blueprint_gen.dart';
 import '../rng/star_sys_gen.dart';
+import '../ship/ship.dart';
 import 'geometry/coord_3d.dart';
 import 'galaxy.dart';
 import 'geometry/grid.dart';
@@ -36,6 +37,12 @@ class System extends Grid implements Nameable {
   List<Star> stars(Galaxy g) => g.stars.inSystem(this).toList();
   @override
   List<GravBuoy> buoys(Galaxy g) => g.buoys.inSystem(this).toList();
+  @override
+  List<Ship> ships(Galaxy g) => g.ships.inSystem(this).toList();
+  @override
+  List<Item> items(Galaxy g) => g.items.inSystem(this).toList();
+  @override
+  List<HazardEntity> hazards(Galaxy g) => g.hazards.inSystem(this).toList();
 
   bool beacon, starOne, blackHole; //TODO: remove StarOne
   TrafficGenHint trafficGenHint;
@@ -89,7 +96,7 @@ class System extends Grid implements Nameable {
   }
 
   void generateBuoys(Galaxy g) {
-    final bigStuff = massiveObjects(g).map((b) => b.loc).whereType<SystemLocation>().map((l) => l.sectorCoord);
+    final bigStuff = gravitySources(g).map((b) => b.loc).whereType<SystemLocation>().map((l) => l.sectorCoord);
     for (final cell in map.values.where((c) => bigStuff.none((l) => c.loc.sectorCoord == l))) {
       if (g.rnd.nextDouble() < .025) {
         g.buoys.register(GravBuoy(
@@ -109,10 +116,10 @@ class System extends Grid implements Nameable {
     for (int x=0;x<dim.mx;x++) {
       for (int y=0;y<dim.my;y++) {
         for (int z=0;z<dim.mz;z++) {
-          Map<Hazard, double> hazMap = {
-            Hazard.nebula : (nebulaFactor > g.rnd.nextDouble() ? 1 : 0),
-            Hazard.ion : (ionFactor > g.rnd.nextDouble() ? 1 : 0),
-            Hazard.roid : (ionFactor > g.rnd.nextDouble() ? 1 : 0)
+          Map<HazardType, double> hazMap = {
+            HazardType.nebula : (nebulaFactor > g.rnd.nextDouble() ? 1 : 0),
+            HazardType.ion : (ionFactor > g.rnd.nextDouble() ? 1 : 0),
+            HazardType.roid : (ionFactor > g.rnd.nextDouble() ? 1 : 0)
           };
           final c = Coord3D(x, y, z); //if (neb == 1) print("System: $name, neb: $neb -> $c");
           final sectorCell = SectorCell(this,g.rnd.nextInt(999999),coord: c,hazMap: hazMap);
